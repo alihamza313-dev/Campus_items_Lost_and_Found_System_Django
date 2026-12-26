@@ -76,9 +76,6 @@ and `services.py` (business rules).
 Uploaded listing photos are stored in `media/items/`. Private proof files are stored in `private_storage/evidence/`
 and are served only through a permission-checked view. Neither folder is committed to git.
 
-## Deployment
-See [DEPLOY.md](DEPLOY.md) for publishing to GitHub and hosting on PythonAnywhere.
-
 ## Notes
 - Search uses a simple text match instead of MySQL full-text search.
 - Rate limiting, email verification and audit logging are intentionally not included.
