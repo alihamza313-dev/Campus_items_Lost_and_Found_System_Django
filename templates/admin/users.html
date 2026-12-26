@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <h1>Users</h1>
+    <a class="btn" href="{% url 'admin_staff_new' %}">Create custodian</a>
+</div>
+
+<form method="get" action="{% url 'admin_users_list' %}" class="filters" role="search">
+    <div class="field field-wide">
+        <label for="q">Name, email or roll number</label>
+        <input id="q" name="q" type="search" maxlength="100" value="{{ f.q }}">
+    </div>
+    <div class="field">
+        <label for="role">Role</label>
+        <select id="role" name="role">
+            <option value="">All</option>
+            <option value="student" {% if f.role == 'student' %}selected{% endif %}>Student</option>
+            <option value="custodian" {% if f.role == 'custodian' %}selected{% endif %}>Custodian</option>
+            <option value="admin" {% if f.role == 'admin' %}selected{% endif %}>Admin</option>
+        </select>
+    </div>
+    <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">All</option>
+            <option value="active" {% if f.status == 'active' %}selected{% endif %}>Active</option>
+            <option value="suspended" {% if f.status == 'suspended' %}selected{% endif %}>Suspended now</option>
+            <option value="deactivated" {% if f.status == 'deactivated' %}selected{% endif %}>Deactivated</option>
+        </select>
+    </div>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Search</button>
+        <a class="btn btn-secondary" href="{% url 'admin_users_list' %}">Clear</a>
+    </div>
+</form>
+
+<p class="muted" role="status">{{ total }} user{{ total|pluralize }}</p>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Account</th><th scope="col"></th></tr></thead>
+        <tbody>
+        {% for u in page_obj.object_list %}
+            <tr>
+                <td>{{ u.full_name }}</td>
+                <td>{{ u.university_email }}</td>
+                <td>{{ u.role|capfirst }}</td>
+                <td>{% if u.is_suspended %}Suspended{% elif u.account_status == 'suspended' %}Suspension ended{% else %}{{ u.account_status|capfirst }}{% endif %}</td>
+                <td><a class="btn btn-sm btn-secondary" href="{% url 'admin_user_show' u.pk %}">Manage</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include "partials/pagination.html" with prev_label="&laquo; Previous" next_label="Next &raquo;" %}
+{% endblock %}

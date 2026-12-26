@@ -1,0 +1,6 @@
+Django>=4.2
+Pillow>=10.0
+whitenoise>=6.5
+gunicorn>=21.2   # not needed on PythonAnywhere, harmless there
+# Only if you switch to MySQL (set USE_MYSQL=1):
+# mysqlclient

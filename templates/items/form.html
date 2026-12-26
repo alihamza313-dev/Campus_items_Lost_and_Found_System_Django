@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="{% if mode == 'edit' %}{% url 'my_items' %}{% else %}{% url 'dashboard' %}{% endif %}">&laquo; {% if mode == 'edit' %}My listings{% else %}Home{% endif %}</a></p>
+<h1>{% if mode == 'edit' %}Edit listing{% else %}Report an item{% endif %}</h1>
+<p class="lead">{% if mode == 'edit' %}Update the details below. The type cannot be changed.{% else %}Answer a few questions. It takes about two minutes.{% endif %}</p>
+
+{% if form.non_field_errors %}
+    <div class="alert alert-error" role="alert">{{ form.non_field_errors.0 }}</div>
+{% endif %}
+
+{% if warning %}
+    <div class="alert alert-warning" role="alert">
+        <p><strong>This looks like a listing you already posted</strong> (same type, category, location and date in the last 3 days).</p>
+        <p>If it really is a different item, choose your images again and press <strong>Post anyway</strong>.</p>
+    </div>
+{% endif %}
+
+{% load lf_tags %}
+<form method="post" action="{% if mode == 'edit' %}{% url 'item_edit' item.pk %}{% else %}{% url 'item_new' %}{% endif %}" enctype="multipart/form-data" class="form form-wide" novalidate>
+    {% csrf_token %}
+    {% form_token %}
+    {% if warning %}<input type="hidden" name="confirm_duplicate" value="1">{% endif %}
+
+    <div class="form-section">
+        <h2>What happened?</h2>
+        {% if mode == 'edit' %}
+            <p>This is a <strong>{{ item_type }} item</strong> listing.</p>
+        {% else %}
+            <fieldset class="field">
+                <legend class="visually-hidden">This item is</legend>
+                <div class="type-cards">
+                    <label class="type-card">
+                        <input type="radio" name="report_type" value="lost" {% if item_type == 'lost' %}checked{% endif %}>
+                        <strong>I lost it</strong>
+                        <span>Post what is missing so finders can contact you.</span>
+                    </label>
+                    <label class="type-card">
+                        <input type="radio" name="report_type" value="found" {% if item_type == 'found' %}checked{% endif %}>
+                        <strong>I found it</strong>
+                        <span>Post what you found so its owner can claim it.</span>
+                    </label>
+                </div>
+                {% include "partials/field_error.html" with field=form.report_type %}
+            </fieldset>
+        {% endif %}
+
+        <div class="field">
+            <label for="title">Short title</label>
+            <input id="title" name="title" type="text" maxlength="120" required value="{{ form.title.value|default_if_none:'' }}">
+            <p class="hint">Say what it is, with one detail. For example &ldquo;Black Casio calculator&rdquo;.</p>
+            {% include "partials/field_error.html" with field=form.title %}
+        </div>
+
+        <div class="field">
+            <label for="category_id">Category</label>
+            <select id="category_id" name="category_id" required>
+                <option value="">Choose a category</option>
+                {% for c in categories %}
+                    <option value="{{ c.pk }}" {% if form.category_id.value|stringformat:"s" == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+            {% include "partials/field_error.html" with field=form.category_id %}
+        </div>
+    </div>
+
+    <div class="form-section">
+        <h2>Where and when?</h2>
+        <div class="field">
+            <label for="location_id">Place on campus</label>
+            <select id="location_id" name="location_id" required>
+                <option value="">Choose a location</option>
+                {% for l in locations %}
+                    <option value="{{ l.pk }}" {% if form.location_id.value|stringformat:"s" == l.pk|stringformat:"s" %}selected{% endif %}>{{ l.name }}</option>
+                {% endfor %}
+            </select>
+            {% include "partials/field_error.html" with field=form.location_id %}
+        </div>
+
+        <div class="field">
+            <label for="incident_date">Date it was lost or found</label>
+            <input id="incident_date" name="incident_date" type="date" max="{{ today }}" required value="{{ form.incident_date.value|default_if_none:'' }}">
+            {% include "partials/field_error.html" with field=form.incident_date %}
+        </div>
+    </div>
+
+    <div class="form-section">
+        <h2>Describe it</h2>
+        <div class="field">
+            <label for="description">Public description</label>
+            <textarea id="description" name="description" rows="5" maxlength="2000" required>{{ form.description.value|default_if_none:'' }}</textarea>
+            <p class="hint">Colour, brand, size and condition. Everyone can read this, so leave out serial numbers and personal details.</p>
+            {% include "partials/field_error.html" with field=form.description %}
+        </div>
+
+        {% if mode == 'create' or item_type == 'found' %}
+            <div class="field" id="hidden-detail-box" {% if item_type != 'found' %}hidden{% endif %}>
+                <label for="hidden_detail">Private detail <span class="muted">(optional)</span></label>
+                <textarea id="hidden_detail" name="hidden_detail" rows="3" maxlength="1000">{{ form.hidden_detail.value|default_if_none:'' }}</textarea>
+                <p class="hint">Something only the real owner would know, such as a serial number or a sticker inside. It is never shown publicly. Only you, custodians and admins can see it.</p>
+                {% include "partials/field_error.html" with field=form.hidden_detail %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="form-section">
+        <h2>Photos <span class="muted">(optional)</span></h2>
+        <div class="field">
+            {% if existing > 0 %}
+                <div class="thumbs">
+                    {% for img in images %}
+                        <img src="{{ img.image.url }}" alt="Image attached to this listing" width="96" height="96">
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if existing < 4 %}
+                <label for="images" class="visually-hidden">Choose images</label>
+                <input id="images" name="images" type="file" multiple accept="image/jpeg,image/png,image/webp">
+                <p class="hint">Listings with a photo get found faster. JPG, PNG or WebP, 2 MB each. You can add {{ slots_left }} more.</p>
+            {% else %}
+                <p class="hint">This listing already has 4 photos.</p>
+            {% endif %}
+            {% if images_error %}<p class="field-error" id="err-images">{{ images_error }}</p>{% endif %}
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-lg">{% if warning %}Post anyway{% elif mode == 'edit' %}Save changes{% else %}Post listing{% endif %}</button>
+    <a class="btn btn-secondary btn-lg" href="{% url 'my_items' %}">Cancel</a>
+</form>
+{% endblock %}

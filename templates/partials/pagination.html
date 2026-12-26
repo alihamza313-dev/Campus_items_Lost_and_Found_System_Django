@@ -1,0 +1,7 @@
+{% if pages > 1 %}
+    <nav class="pagination" aria-label="Pagination">
+        {% if prev_url %}<a {% if buttons %}class="btn btn-sm btn-secondary" {% endif %}href="{{ prev_url }}">{{ prev_label|default:"Previous" }}</a>{% endif %}
+        <span>Page {{ page }} of {{ pages }}</span>
+        {% if next_url %}<a {% if buttons %}class="btn btn-sm btn-secondary" {% endif %}href="{{ next_url }}">{{ next_label|default:"Next" }}</a>{% endif %}
+    </nav>
+{% endif %}

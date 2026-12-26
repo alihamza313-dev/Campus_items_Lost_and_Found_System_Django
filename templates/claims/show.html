@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p class="crumbs"><a href="{% if is_owner %}{% url 'my_claims' %}{% else %}{% url 'review_item' item.pk %}{% endif %}">&laquo; {% if is_owner %}My claims{% else %}Claims for this item{% endif %}</a></p>
+
+<div class="page-head">
+    <div>
+        <h1>Claim on &ldquo;{{ item.title }}&rdquo;</h1>
+        <p><span class="badge badge-{{ claim.claim_status }}">{{ claim.claim_status|ui_label }}</span></p>
+    </div>
+</div>
+
+<ol class="steps" aria-label="Claim progress">
+    {% for s in steps %}
+        <li class="is-{{ s.state }}"{% if s.state == 'current' %} aria-current="step"{% endif %}>
+            <span class="step-label">{{ s.label }}</span>
+            <span class="step-note">{{ s.note }}</span>
+        </li>
+    {% endfor %}
+</ol>
+
+{% if is_owner and claim.claim_status == 'approved' %}
+    {% if handover and handover.handover_status == 'scheduled' %}
+        <div class="alert alert-success" role="status"><strong>Pickup scheduled for {{ handover.scheduled_at|date:"Y-m-d H:i" }}.</strong> Bring your student ID. The item is only handed over after your ID is checked.</div>
+    {% elif handover and handover.handover_status == 'completed' %}
+        <div class="alert alert-success" role="status">This item was handed over on {{ handover.completed_at|date:"Y-m-d H:i" }}.</div>
+    {% else %}
+        <div class="alert alert-success" role="status"><strong>Your claim was approved.</strong> A custodian will arrange the handover. Bring your student ID.</div>
+    {% endif %}
+{% elif handover and not is_owner and handover.handover_status == 'scheduled' %}
+    <div class="alert alert-success" role="status">Handover scheduled for {{ handover.scheduled_at|date:"Y-m-d H:i" }}.</div>
+{% elif handover and not is_owner and handover.handover_status == 'completed' %}
+    <div class="alert alert-success" role="status">Handed over on {{ handover.completed_at|date:"Y-m-d H:i" }}.</div>
+{% endif %}
+
+<div class="item-layout">
+    <div>
+        <h2>Ownership statement</h2>
+        <div class="panel"><p class="prewrap">{{ claim.ownership_details }}</p></div>
+
+        {% if proof_id %}
+            <p><a class="btn btn-secondary" href="{% url 'evidence_show' proof_id %}">View proof file</a></p>
+        {% endif %}
+
+        {% if claim.review_reason %}
+            <h2>Decision</h2>
+            <div class="panel">
+                <p class="prewrap">{{ claim.review_reason }}</p>
+                <p class="muted">{{ claim.reviewed_at|date:"Y-m-d H:i:s"|default:"" }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <aside class="item-side">
+        <div class="panel">
+            <h2 class="panel-title">Summary</h2>
+            <dl class="facts">
+                <div><dt>Submitted</dt><dd>{{ claim.created_at|date:"j M Y" }}</dd></div>
+                <div><dt>Item status</dt><dd>{{ item.item_status|ui_label }}</dd></div>
+                {% if not is_owner %}
+                    <div><dt>Claimant</dt><dd>{{ claim.claimant.full_name }}</dd></div>
+                    <div><dt>Email</dt><dd>{{ claim.claimant.university_email }}</dd></div>
+                {% endif %}
+            </dl>
+            <p class="small-links"><a href="{% url 'item_show' item.pk %}">View the listing</a></p>
+        </div>
+
+        {% if not is_owner and is_staff and claim.claim_status == 'approved' %}
+            <div class="panel panel-action">
+                <h2 class="panel-title">Next step</h2>
+                <div class="action-stack">
+                    <a class="btn" href="{% url 'handover_page' claim.pk %}">Manage handover</a>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if can_withdraw %}
+            <div class="panel">
+                <h2 class="panel-title">Changed your mind?</h2>
+                <p class="status-help">You can withdraw this claim while it is still being reviewed. You will not be able to claim this item again.</p>
+                <form method="post" action="{% url 'claim_withdraw' claim.pk %}" data-confirm="Withdraw this claim? You cannot claim this item again.">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-block">Withdraw claim</button>
+                </form>
+            </div>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

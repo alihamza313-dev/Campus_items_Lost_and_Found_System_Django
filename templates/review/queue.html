@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Review claims</h1>
+{% if not items %}
+    <p class="empty">No claims are waiting for review.</p>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Active claims</th><th scope="col">Waiting since</th><th scope="col">Flags</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for it in items %}
+                <tr>
+                    <td>{{ it.title }}</td>
+                    <td>{{ it.active_claims }}</td>
+                    <td>{{ it.oldest|date:"Y-m-d H:i" }}</td>
+                    <td>{% if it.is_high_value %}High value{% endif %}{% if it.active_claims > 1 %} Multiple claims{% endif %}</td>
+                    <td><a class="btn btn-sm" href="{% url 'review_item' it.pk %}">Review</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

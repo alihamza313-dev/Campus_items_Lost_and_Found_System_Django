@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p><a href="{% url 'admin_dashboard' %}">&laquo; Admin dashboard</a></p>
+<h1>Listings</h1>
+
+<form method="get" action="{% url 'admin_items_list' %}" class="filters" role="search">
+    <div class="field field-wide"><label for="q">Title</label>
+        <input id="q" name="q" type="search" maxlength="100" value="{{ f.q }}"></div>
+    <div class="field"><label for="status">Status</label>
+        <select id="status" name="status">
+            <option value="">All</option>
+            {% for s in statuses %}
+                <option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ s|ui_label }}</option>
+            {% endfor %}
+        </select></div>
+    <div class="filter-actions">
+        <button type="submit" class="btn">Search</button>
+        <a class="btn btn-secondary" href="{% url 'admin_items_list' %}">Clear</a>
+    </div>
+</form>
+
+<p class="muted" role="status">{{ total }} listing{{ total|pluralize }}</p>
+
+<div class="table-wrap">
+    <table class="table">
+        <thead><tr><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Posted by</th><th scope="col">Remove</th></tr></thead>
+        <tbody>
+        {% for it in page_obj.object_list %}
+            <tr>
+                <td><a href="{% url 'item_show' it.pk %}">{{ it.title }}</a></td>
+                <td>{{ it.report_type|capfirst }}</td>
+                <td><span class="badge badge-{{ it.item_status }}">{{ it.item_status|ui_label }}</span></td>
+                <td>{{ it.reporter.full_name }}</td>
+                <td>
+                    {% if it.item_status != 'removed' %}
+                        <form method="post" action="{% url 'admin_item_remove' it.pk %}" class="inline-edit" data-confirm="Remove this listing? Active claims will be rejected. This cannot be undone.">
+                            {% csrf_token %}
+                            <label class="visually-hidden" for="rr-{{ it.pk }}">Reason</label>
+                            <input id="rr-{{ it.pk }}" name="reason" type="text" maxlength="255" placeholder="Reason" required>
+                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                        </form>
+                    {% else %}<span class="muted">Removed</span>{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% include "partials/pagination.html" with prev_label="&laquo; Previous" next_label="Next &raquo;" %}
+{% endblock %}

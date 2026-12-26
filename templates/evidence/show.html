@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ back_url }}">&laquo; {{ back_label }}</a></p>
+
+<h1>{% if ev.evidence_type == 'item_detail' %}Finder&rsquo;s private detail{% else %}Claim proof{% endif %}</h1>
+<p class="muted">For &ldquo;{{ ev.item.title }}&rdquo;.</p>
+
+<h2>Description</h2>
+<p class="prewrap">{{ ev.private_description }}</p>
+
+{% if ev.file_reference %}
+    <p><a class="btn" href="{% url 'evidence_file' ev.pk %}" target="_blank" rel="noopener">Open attached file</a></p>
+{% endif %}
+{% endblock %}

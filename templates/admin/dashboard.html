@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<div class="page-head">
+    <h1>Admin dashboard</h1>
+</div>
+
+<div class="stat-grid">
+    <div class="stat{% if reports > 0 %} stat-alert{% endif %}"><span class="stat-n">{{ reports }}</span><span class="stat-l">open reports</span></div>
+    <div class="stat"><span class="stat-n">{{ users.total }}</span><span class="stat-l">users</span></div>
+    <div class="stat"><span class="stat-n">{{ users.students }}</span><span class="stat-l">students</span></div>
+    <div class="stat"><span class="stat-n">{{ users.custodians }}</span><span class="stat-l">custodians</span></div>
+    <div class="stat"><span class="stat-n">{{ users.admins }}</span><span class="stat-l">admins</span></div>
+    <div class="stat"><span class="stat-n">{{ users.suspended }}</span><span class="stat-l">suspended</span></div>
+</div>
+
+<h2 class="first-h2">Manage</h2>
+<div class="link-grid">
+    <a class="tile{% if reports > 0 %} tile-lost{% endif %}" href="{% url 'admin_reports_list' %}"><strong>Reports{% if reports > 0 %} ({{ reports }}){% endif %}</strong><span>Review reported listings, messages and users.</span></a>
+    <a class="tile" href="{% url 'admin_users_list' %}"><strong>Users</strong><span>Search, suspend and change roles.</span></a>
+    <a class="tile" href="{% url 'admin_items_list' %}"><strong>Listings</strong><span>Find and remove listings.</span></a>
+    <a class="tile" href="{% url 'admin_staff_new' %}"><strong>Create custodian</strong><span>Add a new staff account.</span></a>
+    <a class="tile" href="{% url 'admin_lookups' %}"><strong>Categories and locations</strong><span>Edit the lists used in listings.</span></a>
+</div>
+
+<h2>Listings by status</h2>
+{% if not item_counts %}
+    <p class="empty">No listings yet.</p>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">Status</th><th scope="col">Listings</th></tr></thead>
+            <tbody>
+            {% for status, n in item_counts.items %}
+                <tr><td><span class="badge badge-{{ status }}">{{ status|ui_label }}</span></td><td>{{ n }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

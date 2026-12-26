@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<div class="page-head">
+    <h1>My claims</h1>
+    <a class="btn btn-secondary" href="{% url 'items_search' %}?type=found">Browse found items</a>
+</div>
+
+{% if not claims %}
+    <div class="empty">
+        <p><strong>You have not claimed anything yet.</strong></p>
+        <p>Open a found item that looks like yours and choose &ldquo;Claim this item&rdquo;.</p>
+        <p><a class="btn" href="{% url 'items_search' %}?type=found">Search found items</a></p>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Status</th><th scope="col">What happens next</th><th scope="col">Submitted</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+            <tbody>
+            {% for c in claims %}
+                <tr>
+                    <td><strong>{{ c.item.title }}</strong></td>
+                    <td><span class="badge badge-{{ c.claim_status }}">{{ c.claim_status|ui_label }}</span></td>
+                    <td>{{ c.claim_status|claim_next }}</td>
+                    <td>{{ c.created_at|date:"j M Y" }}</td>
+                    <td><a class="btn btn-sm btn-secondary" href="{% url 'claim_show' c.pk %}">Open</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

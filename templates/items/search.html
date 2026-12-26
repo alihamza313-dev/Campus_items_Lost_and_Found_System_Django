@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Browse listings</h1>
+        <p class="muted">Lost something? Open <strong>Found items</strong>. Found something? Open <strong>Lost items</strong> to see who is looking.</p>
+    </div>
+    <a class="btn" href="{% url 'item_new' %}">Report an item</a>
+</div>
+
+<form method="get" action="{% url 'items_search' %}" role="search" class="search-form">
+    {% if f.type %}<input type="hidden" name="type" value="{{ f.type }}">{% endif %}
+
+    <div class="searchbar">
+        <label for="q" class="visually-hidden">Search listings</label>
+        <input id="q" name="q" type="search" maxlength="100" value="{{ f.q }}" placeholder="Try &ldquo;black wallet&rdquo; or &ldquo;calculator&rdquo;">
+        <button type="submit" class="btn">Search</button>
+    </div>
+
+    <nav class="type-tabs" aria-label="Listing type">
+        {% for t in tabs %}
+            <a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <details class="more-filters"{% if advanced_open %} open{% endif %}>
+        <summary>More filters</summary>
+        <div class="filters-grid">
+            <div class="field">
+                <label for="category_id">Category</label>
+                <select id="category_id" name="category_id">
+                    <option value="">Any category</option>
+                    {% for c in categories %}
+                        <option value="{{ c.pk }}"{% if f.category_id == c.pk %} selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="location_id">Where on campus</label>
+                <select id="location_id" name="location_id">
+                    <option value="">Anywhere</option>
+                    {% for l in locations %}
+                        <option value="{{ l.pk }}"{% if f.location_id == l.pk %} selected{% endif %}>{{ l.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">Open or claim pending</option>
+                    <option value="open"{% if f.status == 'open' %} selected{% endif %}>Open</option>
+                    <option value="claim_pending"{% if f.status == 'claim_pending' %} selected{% endif %}>Claim pending</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="date_from">From date</label>
+                <input id="date_from" name="date_from" type="date" value="{{ f.date_from }}">
+            </div>
+            <div class="field">
+                <label for="date_to">To date</label>
+                <input id="date_to" name="date_to" type="date" value="{{ f.date_to }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-secondary">Apply filters</button>
+            </div>
+        </div>
+    </details>
+</form>
+
+{% if chips %}
+    <div class="chips" aria-label="Active filters">
+        {% for label, href in chips %}
+            <a class="chip" href="{{ href }}" aria-label="Remove filter {{ label }}">{{ label }} <span aria-hidden="true">&times;</span></a>
+        {% endfor %}
+        <a class="chip" href="{% url 'items_search' %}">Clear all</a>
+    </div>
+{% endif %}
+
+<p class="result-count" role="status">{{ total }} listing{{ total|pluralize }} found</p>
+
+{% if not page_obj.object_list %}
+    <div class="empty">
+        <p><strong>Nothing matches that search.</strong></p>
+        <p>Try fewer words, remove a filter, or post it yourself so others can find it.</p>
+        <p>
+            <a class="btn btn-secondary" href="{% url 'items_search' %}">Clear search</a>
+            <a class="btn btn-lost" href="{% url 'item_new' %}?type=lost">Report a lost item</a>
+        </p>
+    </div>
+{% else %}
+    <ul class="listing-grid">
+        {% for it in page_obj.object_list %}
+            <li class="listing-card is-{{ it.report_type }}">
+                <div class="listing-thumb">
+                    {% with first=it.images.all.0 %}
+                        {% if first %}
+                            <img src="{{ first.image.url }}" alt="" loading="lazy">
+                        {% else %}
+                            <span>No photo</span>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+                <span class="listing-flag badge badge-{{ it.report_type }}">{{ it.report_type|capfirst }}</span>
+                <div class="listing-body">
+                    <h2 class="listing-title"><a href="{% url 'item_show' it.pk %}">{{ it.title }}</a></h2>
+                    <p class="listing-meta">{{ it.category.name }} &middot; {{ it.location.name }} &middot; {{ it.incident_date|date:"j M Y" }}</p>
+                    {% if it.item_status != 'open' %}
+                        <p class="listing-meta"><span class="badge badge-{{ it.item_status }}">{{ it.item_status|ui_label }}</span></p>
+                    {% endif %}
+                    <p class="listing-snippet">{{ it.description|truncatechars:140 }}</p>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {% include "partials/pagination.html" with buttons=True %}
+{% endif %}
+{% endblock %}

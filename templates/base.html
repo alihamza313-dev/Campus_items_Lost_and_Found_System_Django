@@ -1,0 +1,141 @@
+{% load static lf_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1d4ed8">
+    <meta name="description" content="Report lost items, post found items and get belongings back to the right person on campus.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1a2e'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='%23fff' stroke-width='2.6'/%3E%3Cpath d='M18.5 18.5 25 25' stroke='%23fbbf24' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>{% if title %}{{ title }} | {% endif %}{{ APP_NAME }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/app.js' %}" defer></script>
+    {% for s in scripts %}<script src="{% static s %}" defer></script>
+    {% endfor %}
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <div class="container header-bar">
+            <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home_index' %}{% endif %}">
+                {% include "partials/brand_mark.html" %}
+                <span>{{ APP_NAME }}</span>
+            </a>
+
+            <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+
+            <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+                {% if user.is_authenticated %}
+                    <a class="nav-link"{% aria_current '/dashboard' %} href="{% url 'dashboard' %}">Home</a>
+                    <a class="nav-link"{% aria_current '/items' 'prefix' %} href="{% url 'items_search' %}">Browse</a>
+                    <a class="nav-link"{% aria_current '/my/items' %} href="{% url 'my_items' %}">My listings</a>
+                    <a class="nav-link"{% aria_current '/my/claims' %} href="{% url 'my_claims' %}">My claims</a>
+                    <a class="nav-link"{% aria_current '/messages' 'prefix' %} href="{% url 'messages_inbox' %}">Messages{% if unread_msgs > 0 %} <span class="count-badge" aria-label="{{ unread_msgs }} unread">{{ unread_msgs }}</span>{% endif %}</a>
+                    <a class="nav-link"{% aria_current '/notifications' %} href="{% url 'notifications_index' %}">Alerts{% if unread_notes > 0 %} <span class="count-badge" aria-label="{{ unread_notes }} unread">{{ unread_notes }}</span>{% endif %}</a>
+                    <a class="btn btn-sm nav-cta" href="{% url 'item_new' %}">Report an item</a>
+
+                    <details class="user-menu">
+                        <summary aria-label="Account menu">
+                            <span class="avatar" aria-hidden="true">{{ user.full_name|slice:":1"|upper }}</span>
+                        </summary>
+                        <div class="user-menu-panel">
+                            <p class="user-menu-id"><strong>{{ user.full_name }}</strong><br>
+                                <small>{{ user.university_email }}<br>{{ user.role|capfirst }}</small></p>
+                            <a class="menu-item" href="{% url 'profile' %}">Profile and password</a>
+                            <a class="menu-item" href="{% url 'help_index' %}">Help</a>
+                            <form method="post" action="{% url 'logout' %}" class="menu-form">
+                                {% csrf_token %}
+                                <button type="submit" class="menu-item">Log out</button>
+                            </form>
+                        </div>
+                    </details>
+                {% else %}
+                    <a class="nav-link"{% aria_current '/help' %} href="{% url 'help_index' %}">How it works</a>
+                    <a class="nav-link"{% aria_current '/login' %} href="{% url 'login' %}">Log in</a>
+                    <a class="btn btn-sm nav-cta" href="{% url 'register' %}">Create account</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    {% if is_staff_user %}
+        <div class="staffbar">
+            <div class="container staffbar-inner">
+                <span class="staffbar-label">Staff</span>
+                <a{% aria_current '/review' 'prefix' %} href="{% url 'review_queue' %}">Review claims</a>
+                <a{% aria_current '/custodian' 'prefix' %} href="{% url 'custodian_dashboard' %}">Handovers</a>
+                {% if is_admin_user %}
+                    <a{% aria_current '/admin' 'prefix' %} href="{% url 'admin_dashboard' %}">Admin</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if user.is_authenticated and user.is_suspended %}
+        <div class="notice-bar notice-bar-bad" role="status">
+            <div class="container notice-inner"><p><strong>Your account is suspended.</strong> You can browse, but you cannot post, claim, message or report.</p></div>
+        </div>
+    {% endif %}
+
+    <main id="main" class="container">
+        {% for m in messages %}
+            <div class="alert alert-{{ m.tags }}" role="alert">{{ m }}</div>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-main">
+            <div class="footer-grid">
+                <div>
+                    <a class="footer-brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home_index' %}{% endif %}">
+                        {% include "partials/brand_mark.html" %}
+                        <span>{{ APP_NAME }}</span>
+                    </a>
+                    <p class="footer-about">One place on campus to report lost items, post found items and return them to the right person.</p>
+                    <span class="footer-safe">Handover is always in person, with student ID</span>
+                </div>
+                <div>
+                    <h2>Lost and found</h2>
+                    <ul>
+                        <li><a href="{% url 'items_search' %}">Browse listings</a></li>
+                        <li><a href="{% url 'items_search' %}?type=found">Search found items</a></li>
+                        <li><a href="{% url 'item_new' %}?type=lost">Report a lost item</a></li>
+                        <li><a href="{% url 'item_new' %}?type=found">Report a found item</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h2>Your account</h2>
+                    <ul>
+                        {% if user.is_authenticated %}
+                            <li><a href="{% url 'dashboard' %}">Home</a></li>
+                            <li><a href="{% url 'my_items' %}">My listings</a></li>
+                            <li><a href="{% url 'my_claims' %}">My claims</a></li>
+                            <li><a href="{% url 'messages_inbox' %}">Messages</a></li>
+                            <li><a href="{% url 'profile' %}">Profile and password</a></li>
+                        {% else %}
+                            <li><a href="{% url 'login' %}">Log in</a></li>
+                            <li><a href="{% url 'register' %}">Create an account</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <div>
+                    <h2>Help</h2>
+                    <ul>
+                        <li><a href="{% url 'help_index' %}">How it works</a></li>
+                        <li><a href="{% url 'help_index' %}#faq">Common questions</a></li>
+                        <li><a href="{% url 'help_index' %}#staff">What custodians do</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bar">
+            <div class="container footer-bar-inner">
+                <p>&copy; {% now "Y" %} {{ APP_NAME }}</p>
+                <p>For students and staff with a {{ ALLOWED_EMAIL_DOMAIN }} email.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

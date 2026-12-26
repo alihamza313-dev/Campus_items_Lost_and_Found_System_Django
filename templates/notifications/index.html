@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <h1>Notifications</h1>
+    {% if rows %}
+        <form method="post" action="{% url 'notifications_read_all_submit' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Mark all as read</button>
+        </form>
+    {% endif %}
+</div>
+
+{% if not rows %}
+    <p class="empty">You have no notifications yet.</p>
+{% else %}
+    <ul class="notes">
+        {% for r in rows %}
+            <li class="note {% if r.unread %}note-unread{% endif %}">
+                <div>
+                    <p>{% if r.unread %}<strong>{{ r.note.notification_text }}</strong>{% else %}{{ r.note.notification_text }}{% endif %}</p>
+                    <p class="muted">{{ r.note.created_at|date:"Y-m-d H:i" }}
+                        {% if r.link %}&middot; <a href="{{ r.link }}">Open</a>{% endif %}</p>
+                </div>
+                {% if r.unread %}
+                    <form method="post" action="{% url 'notification_read_submit' r.note.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-secondary">Mark read</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+{% endblock %}

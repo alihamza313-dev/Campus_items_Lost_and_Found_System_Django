@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Custodian dashboard</h1>
+
+<h2>Claims waiting for review</h2>
+{% if not queue %}
+    <p class="empty">No claims are waiting for review.</p>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Active claims</th><th scope="col">Waiting since</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for q in queue %}
+                <tr>
+                    <td>{{ q.title }}</td>
+                    <td>{{ q.active_claims }}</td>
+                    <td>{{ q.oldest|date:"Y-m-d H:i" }}</td>
+                    <td><a class="btn btn-sm" href="{% url 'review_item' q.pk %}">Review</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
+<h2>Handovers</h2>
+{% if not handovers %}
+    <p class="empty">No approved claims are waiting for a handover.</p>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Claimant</th><th scope="col">Handover</th><th scope="col">Flags</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for h in handovers %}
+                <tr>
+                    <td>{{ h.item.title }}</td>
+                    <td>{{ h.claim.claimant.full_name }}</td>
+                    <td>
+                        {% if h.handover and h.handover.handover_status == 'scheduled' %}
+                            <span class="badge badge-scheduled">Scheduled</span> {{ h.handover.scheduled_at|date:"Y-m-d H:i" }}
+                        {% else %}
+                            <span class="badge badge-pending">Not scheduled</span>
+                        {% endif %}
+                    </td>
+                    <td>{% if h.item.is_high_value %}High value {% endif %}{% if h.claims_filed > 1 %}Multiple claims{% endif %}</td>
+                    <td><a class="btn btn-sm" href="{% url 'handover_page' h.claim.pk %}">Manage</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

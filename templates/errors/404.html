@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Error 404</p>
+    <h1>We could not find that page</h1>
+    <p class="lead">The link may be old, or the listing may have been closed or removed.</p>
+    <p>
+        <a class="btn" href="{% url 'home_index' %}">Go to home</a>
+        <a class="btn btn-secondary" href="{% url 'items_search' %}">Browse listings</a>
+    </p>
+</section>
+{% endblock %}

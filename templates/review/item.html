@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p><a href="{% url 'review_queue' %}">&laquo; Review queue</a></p>
+<h1>Claims for &ldquo;{{ item.title }}&rdquo;</h1>
+<p class="meta">
+    <span class="badge badge-{{ item.item_status }}">{{ item.item_status|ui_label }}</span>
+    {{ item.category.name }} &middot; {{ item.location.name }} &middot; found {{ item.incident_date|date:"Y-m-d" }}
+    &middot; posted by {{ item.reporter.full_name }}
+</p>
+
+{% if detail_id %}
+    <p><a class="btn btn-secondary" href="{% url 'evidence_show' detail_id %}">View the finder&rsquo;s private detail</a></p>
+{% else %}
+    <p class="muted">The finder did not record a private detail for this item.</p>
+{% endif %}
+
+{% if not claims %}
+    <p class="empty">There are no claims on this item.</p>
+{% endif %}
+
+{% for c in claims %}
+    <section class="review-claim">
+        <h2>Claim #{{ c.pk }}
+            <span class="badge badge-{{ c.claim_status }}">{{ c.claim_status|ui_label }}</span></h2>
+        <p class="meta">By {{ c.claimant.full_name }} ({{ c.claimant.university_email }}) &middot; submitted {{ c.created_at|date:"Y-m-d H:i:s" }}</p>
+
+        {% if not c.is_mine %}
+            <p><a class="btn btn-sm btn-secondary" href="{% url 'message_thread' item.pk c.claimant_id %}">Message claimant</a></p>
+        {% endif %}
+
+        <h3>Ownership statement</h3>
+        <p class="prewrap">{{ c.ownership_details }}</p>
+
+        {% if c.proof_id %}
+            <p><a class="btn btn-sm btn-secondary" href="{% url 'evidence_show' c.proof_id %}">View proof file</a></p>
+        {% else %}
+            <p class="muted">No proof file attached.</p>
+        {% endif %}
+
+        {% if c.review_reason %}
+            <p><strong>Decision reason:</strong> {{ c.review_reason }}</p>
+        {% endif %}
+
+        {% if c.claim_status == 'approved' and item.reporter_id != user.pk and not c.is_mine %}
+            <p><a class="btn btn-sm" href="{% url 'handover_page' c.pk %}">Manage handover</a></p>
+        {% endif %}
+
+        {% if c.is_active and c.is_mine %}
+            <p class="muted">You cannot review your own claim.</p>
+        {% elif c.is_active %}
+            <form method="post" action="{% url 'claim_approve' c.pk %}" class="form">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="reason-{{ c.pk }}">Written reason (required for both decisions)</label>
+                    <textarea id="reason-{{ c.pk }}" name="reason" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <div class="field">
+                    <label class="choice"><input type="checkbox" name="high_value" value="1" {% if item.is_high_value %}checked{% endif %}> Mark this item as high value (if approved, a written ID check will be required at handover)</label>
+                </div>
+                <button type="submit" class="btn" data-confirm="Approve this claim? All other active claims on this item will be rejected.">Approve this claim</button>
+                <button type="submit" class="btn btn-danger" formaction="{% url 'claim_reject' c.pk %}">Reject this claim</button>
+            </form>
+        {% endif %}
+    </section>
+{% endfor %}
+{% endblock %}

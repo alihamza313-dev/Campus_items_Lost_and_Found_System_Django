@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'items_search' %}">&laquo; All listings</a></p>
+
+<div class="item-layout">
+    <article>
+        <header class="item-head">
+            <span class="badge badge-{{ item.report_type }}">{{ item.report_type|capfirst }}</span>
+            <span class="badge badge-{{ item.item_status }}">{{ item.item_status|ui_label }}</span>
+            <h1>{{ item.title }}</h1>
+            <p class="meta">{{ item.location.name }} &middot; {% if item.report_type == 'found' %}found{% else %}lost{% endif %} on {{ item.incident_date|date:"j M Y" }}</p>
+        </header>
+
+        {% if images %}
+            <div class="gallery">
+                <img id="gallery-main" class="gallery-main" src="{{ images.0.image.url }}" alt="Photo 1 of {{ images|length }} for {{ item.title }}">
+                {% if images|length > 1 %}
+                    <div class="thumbs">
+                        {% for img in images %}
+                            <a class="gallery-thumb" href="{{ img.image.url }}"
+                               data-alt="Photo {{ forloop.counter }} of {{ images|length }} for {{ item.title }}"
+                               {% if forloop.first %}aria-current="true"{% endif %}>
+                                <img src="{{ img.image.url }}" alt="Show photo {{ forloop.counter }}" width="72" height="72" loading="lazy">
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="no-photo">No photo was added to this listing.</div>
+        {% endif %}
+
+        <h2>Description</h2>
+        <p class="prewrap">{{ item.description }}</p>
+
+        <h2>Details</h2>
+        <div class="panel">
+            <dl class="facts">
+                <div><dt>Category</dt><dd>{{ item.category.name }}</dd></div>
+                <div><dt>Location</dt><dd>{{ item.location.name }}</dd></div>
+                <div><dt>{% if item.report_type == 'found' %}Date found{% else %}Date lost{% endif %}</dt><dd>{{ item.incident_date|date:"j M Y" }}</dd></div>
+                <div><dt>Posted by</dt><dd>{{ poster }}</dd></div>
+                <div><dt>Posted on</dt><dd>{{ item.created_at|date:"j M Y" }}</dd></div>
+            </dl>
+        </div>
+    </article>
+
+    <aside class="item-side">
+        {% if is_owner %}
+            <div class="panel panel-action">
+                <h2 class="panel-title">This is your listing</h2>
+                <p class="status-help">{{ item.item_status|status_help:item.report_type }}</p>
+                <div class="action-stack">
+                    {% if can_edit %}
+                        <a class="btn" href="{% url 'item_edit' item.pk %}">Edit this listing</a>
+                    {% endif %}
+                    <a class="btn btn-secondary" href="{% url 'my_items' %}">Manage my listings</a>
+                </div>
+                {% if item.report_type == 'found' %}
+                    <p class="small-links">People who think it is theirs will submit a claim. Custodians review claims, so you do not have to.</p>
+                {% endif %}
+            </div>
+
+        {% elif can_claim %}
+            <div class="panel panel-action">
+                <h2 class="panel-title">Is this yours?</h2>
+                <p class="status-help">Submit a claim and describe something only the owner would know. A custodian checks it, then arranges pickup.</p>
+                <div class="action-stack">
+                    <a class="btn btn-lg" href="{% url 'claim_form' item.pk %}">Claim this item</a>
+                    {% if can_message %}
+                        <a class="btn btn-secondary" href="{% url 'message_thread' item.pk item.reporter_id %}">Message the poster</a>
+                    {% endif %}
+                </div>
+            </div>
+
+        {% elif my_claim %}
+            <div class="panel panel-action">
+                <h2 class="panel-title">You claimed this item</h2>
+                <p><span class="badge badge-{{ my_claim.claim_status }}">{{ my_claim.claim_status|ui_label }}</span></p>
+                <p class="status-help">{{ my_claim.claim_status|claim_next }}</p>
+                <div class="action-stack">
+                    <a class="btn" href="{% url 'claim_show' my_claim.pk %}">View my claim</a>
+                </div>
+            </div>
+
+        {% else %}
+            <div class="panel">
+                <h2 class="panel-title">{% if item.report_type == 'found' %}About this item{% else %}Seen this item?{% endif %}</h2>
+                <p class="status-help">{{ item.item_status|status_help:item.report_type }}</p>
+                {% if item.report_type == 'found' and not can_review %}
+                    <p class="status-help">You cannot claim this item right now.</p>
+                {% endif %}
+                {% if can_message %}
+                    <div class="action-stack">
+                        <a class="btn" href="{% url 'message_thread' item.pk item.reporter_id %}">Message the poster</a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if can_review %}
+            <div class="panel">
+                <h2 class="panel-title">Staff</h2>
+                <div class="action-stack">
+                    <a class="btn btn-secondary" href="{% url 'review_item' item.pk %}">Review claims for this item</a>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if can_report %}
+            <p class="small-links">
+                Something wrong? <a href="{% url 'report_item' item.pk %}">Report this listing</a>
+                &middot; <a href="{% url 'report_user' item.reporter_id %}">Report the poster</a>
+            </p>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

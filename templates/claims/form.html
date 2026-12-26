@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p class="crumbs"><a href="{% url 'item_show' item.pk %}">&laquo; Back to the listing</a></p>
+
+<div class="item-layout">
+    <div>
+        <h1>Claim this item</h1>
+        <p class="lead">{{ item.title }} <span class="muted">&middot; found at {{ item.location.name }} on {{ item.incident_date|date:"j M Y" }}</span></p>
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'claim_form' item.pk %}" enctype="multipart/form-data" class="form form-wide" novalidate>
+            {% csrf_token %}
+            {% form_token %}
+
+            <div class="form-section">
+                <h2>1. Prove it is yours</h2>
+                <div class="field">
+                    <label for="ownership_details">What can you tell us about it?</label>
+                    <textarea id="ownership_details" name="ownership_details" rows="6" maxlength="2000" required>{{ form.ownership_details.value|default_if_none:'' }}</textarea>
+                    <p class="hint">Private. Only you and the reviewing custodians can read this.</p>
+                    {% include "partials/field_error.html" with field=form.ownership_details %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2>2. Add proof <span class="muted">(optional)</span></h2>
+                <div class="field">
+                    <label for="proof">File</label>
+                    <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf">
+                    <p class="hint">A receipt, or a photo of you with the item. JPG, PNG, WebP or PDF, 2 MB maximum. Private. If the form shows an error you need to choose the file again.</p>
+                    {% if proof_error %}<p class="field-error" id="err-proof">{{ proof_error }}</p>{% endif %}
+                </div>
+                <div class="field">
+                    <label for="proof_description">What does the file show?</label>
+                    <input id="proof_description" name="proof_description" type="text" maxlength="500" value="{{ form.proof_description.value|default_if_none:'' }}">
+                    {% include "partials/field_error.html" with field=form.proof_description %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-lg">Submit claim</button>
+            <a class="btn btn-secondary btn-lg" href="{% url 'item_show' item.pk %}">Cancel</a>
+        </form>
+    </div>
+
+    <aside class="item-side">
+        <div class="panel panel-action">
+            <h2 class="panel-title">What makes a strong claim</h2>
+            <ul class="tick-list">
+                <li>Contents, such as cards, keys or notes inside</li>
+                <li>Marks, stickers, scratches or engravings</li>
+                <li>A serial number or lock-screen detail</li>
+                <li>Anything a stranger could not guess from the photo</li>
+            </ul>
+            <p class="status-help">If approved, you show your student ID in person to collect the item. Nothing is handed over before that.</p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

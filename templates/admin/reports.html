@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p><a href="{% url 'admin_dashboard' %}">&laquo; Admin dashboard</a></p>
+<h1>Reports</h1>
+
+<form method="get" action="{% url 'admin_reports_list' %}" class="filters">
+    <div class="field">
+        <label for="status">Show</label>
+        <select id="status" name="status">
+            <option value="">Needs attention (open and under review)</option>
+            <option value="open" {% if f.status == 'open' %}selected{% endif %}>Open</option>
+            <option value="under_review" {% if f.status == 'under_review' %}selected{% endif %}>Under review</option>
+            <option value="resolved" {% if f.status == 'resolved' %}selected{% endif %}>Resolved</option>
+            <option value="dismissed" {% if f.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+        </select>
+    </div>
+    <div class="filter-actions"><button type="submit" class="btn">Filter</button></div>
+</form>
+
+<p class="muted" role="status">{{ total }} report{{ total|pluralize }}</p>
+
+{% if not page_obj.object_list %}
+    <p class="empty">No reports here.</p>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th scope="col">#</th><th scope="col">About</th><th scope="col">Reason</th><th scope="col">Reported by</th><th scope="col">Status</th><th scope="col">Filed</th><th scope="col"></th></tr></thead>
+            <tbody>
+            {% for r in page_obj.object_list %}
+                <tr>
+                    <td>{{ r.pk }}</td>
+                    <td>{% if r.message_id %}Message by {{ r.message.sender.full_name }}{% elif r.item_id %}Listing: {{ r.item.title }}{% else %}User: {{ r.reported_user.full_name }}{% endif %}</td>
+                    <td>{% for key, label in reasons.items %}{% if key == r.reason %}{{ label }}{% endif %}{% endfor %}</td>
+                    <td>{{ r.reporter.full_name }}</td>
+                    <td><span class="badge badge-{{ r.report_status }}">{{ r.report_status|ui_label }}</span></td>
+                    <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+                    <td><a class="btn btn-sm" href="{% url 'admin_report_show' r.pk %}">Open</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "partials/pagination.html" with prev_label="&laquo; Previous" next_label="Next &raquo;" %}
+{% endif %}
+{% endblock %}

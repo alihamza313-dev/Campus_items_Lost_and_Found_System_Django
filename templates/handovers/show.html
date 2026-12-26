@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p><a href="{% url 'custodian_dashboard' %}">&laquo; Custodian dashboard</a></p>
+<h1>Handover for &ldquo;{{ item.title }}&rdquo;</h1>
+
+<table class="table">
+    <tr><th scope="row">Claimant</th><td>{{ claim.claimant.full_name }} ({{ claim.claimant.university_email }})</td></tr>
+    <tr><th scope="row">Item status</th><td>{{ item.item_status|ui_label }}</td></tr>
+    <tr><th scope="row">Claims filed on this item</th><td>{{ claims_filed }}</td></tr>
+    <tr><th scope="row">High value</th><td>{% if item.is_high_value %}Yes{% else %}No{% endif %}</td></tr>
+    <tr><th scope="row">Handover</th><td>
+        {% if handover %}
+            {{ handover.handover_status|capfirst }}, {{ handover.scheduled_at|date:"Y-m-d H:i" }}
+            {% if handover.completed_at %} (completed {{ handover.completed_at|date:"Y-m-d H:i" }}){% endif %}
+        {% else %}Not scheduled yet{% endif %}
+    </td></tr>
+    {% if handover and handover.notes %}
+        <tr><th scope="row">ID-check notes</th><td class="prewrap">{{ handover.notes }}</td></tr>
+    {% endif %}
+</table>
+
+{% if item.item_status != 'ready_for_handover' %}
+    <p class="muted">This item is no longer waiting for a handover, so there are no actions available.</p>
+{% else %}
+    {% with sched=handover.handover_status %}
+    <form method="post" action="{% url 'handover_schedule' claim.pk %}" class="form">
+        {% csrf_token %}
+        <h2>{% if sched == 'scheduled' %}Reschedule{% else %}Schedule{% endif %} the handover</h2>
+        <div class="field">
+            <label for="scheduled_at">Date and time</label>
+            <input id="scheduled_at" name="scheduled_at" type="datetime-local" min="{{ min_when }}" required>
+            <p class="hint">The claimant is notified and must bring their student ID.</p>
+        </div>
+        <button type="submit" class="btn">{% if sched == 'scheduled' %}Reschedule{% else %}Schedule handover{% endif %}</button>
+    </form>
+
+    {% if sched == 'scheduled' %}
+        <form method="post" action="{% url 'handover_complete' claim.pk %}" class="form">
+            {% csrf_token %}
+            <h2>Complete the handover</h2>
+            <div class="field">
+                <label class="choice"><input type="checkbox" name="id_verified" value="1" required> I checked the claimant&rsquo;s student ID in person and it matches.</label>
+            </div>
+            <div class="field">
+                <label for="notes">ID-check notes {% if needs_notes %}(required){% else %}(optional){% endif %}</label>
+                <textarea id="notes" name="notes" rows="3" maxlength="255" {% if needs_notes %}required{% endif %}></textarea>
+                {% if needs_notes %}<p class="hint">This item is high value or had several claims, so write what ID you saw.</p>{% endif %}
+            </div>
+            <button type="submit" class="btn" data-confirm="Mark this item as handed over? This cannot be undone.">Confirm handover</button>
+        </form>
+    {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{% url 'handover_revoke' claim.pk %}" class="form">
+        {% csrf_token %}
+        <h2>Revoke the approval</h2>
+        <p class="muted">Use this for a no-show or a wrong decision. Any scheduled handover is cancelled and the item becomes open again. This claim cannot be approved again.</p>
+        <div class="field">
+            <label for="reason">Reason</label>
+            <textarea id="reason" name="reason" rows="3" maxlength="1000" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-danger" data-confirm="Revoke this approval? This cannot be undone.">Revoke approval</button>
+    </form>
+{% endif %}
+{% endblock %}

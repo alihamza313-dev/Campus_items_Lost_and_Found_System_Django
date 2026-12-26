@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<div class="page-head">
+    <h1>My listings</h1>
+    <div>
+        <a class="btn" href="{% url 'item_new' %}?type=lost">I lost something</a>
+        <a class="btn btn-secondary" href="{% url 'item_new' %}?type=found">I found something</a>
+    </div>
+</div>
+
+{% if not items %}
+    <div class="empty">
+        <p><strong>You have not posted anything yet.</strong></p>
+        <p>Use the buttons above to report a lost or found item.</p>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Photos</th><th scope="col">Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for it in items %}
+                <tr>
+                    <td><a href="{% url 'item_show' it.pk %}"><strong>{{ it.title }}</strong></a><br><span class="muted">{{ it.category.name }} &middot; {{ it.location.name }}</span></td>
+                    <td><span class="badge badge-{{ it.report_type }}">{{ it.report_type|capfirst }}</span></td>
+                    <td><span class="badge badge-{{ it.item_status }}">{{ it.item_status|ui_label }}</span></td>
+                    <td>{{ it.incident_date|date:"j M Y" }}</td>
+                    <td>{{ it.image_count }}</td>
+                    <td class="actions">
+                        {% if it.item_status == 'open' %}
+                            <a class="btn btn-sm btn-secondary" href="{% url 'item_edit' it.pk %}">Edit</a>
+                            {% if it.report_type == 'lost' %}
+                                <form method="post" action="{% url 'item_recovered' it.pk %}" class="inline-form" data-confirm="Mark this item as recovered? This cannot be undone.">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-secondary">I got it back</button>
+                                </form>
+                            {% endif %}
+                            <form method="post" action="{% url 'item_close' it.pk %}" class="inline-form" data-confirm="Close this listing? This cannot be undone.">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger">Close</button>
+                            </form>
+                        {% else %}
+                            <span class="muted">No actions</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load lf_tags %}
+{% block content %}
+<p><a href="{% url 'messages_inbox' %}">&laquo; All messages</a></p>
+<h1>Conversation about &ldquo;{% if item.item_status == 'removed' %}Removed listing{% else %}{{ item.title }}{% endif %}&rdquo;</h1>
+<p class="meta">With {{ other_name }}
+    {% if item_is_public %}
+        &middot; <a href="{% url 'item_show' item.pk %}">View listing</a>
+    {% endif %}
+
+    &middot; <a href="{% url 'report_user' other.pk %}">Report this user</a>
+</p>
+
+<div class="thread" aria-label="Messages">
+    {% if not messages_list %}
+        <p class="empty">No messages yet. Write the first one below.</p>
+    {% endif %}
+    {% for m in messages_list %}
+        <div class="bubble {% if m.sender_id == user.pk %}bubble-mine{% else %}bubble-theirs{% endif %}">
+            {% if m.message_status == 'removed' %}
+                <p class="muted"><em>This message was removed by a moderator.</em></p>
+            {% else %}
+                <p class="prewrap">{{ m.message_text }}</p>
+            {% endif %}
+            <small class="muted">{% if m.sender_id == user.pk %}You{% else %}{{ other_name }}{% endif %} &middot; {{ m.created_at|date:"Y-m-d H:i" }}
+                {% if m.sender_id != user.pk and m.message_status != 'removed' %}
+                    &middot; <a href="{% url 'report_message' m.pk %}">Report</a>
+                {% endif %}</small>
+        </div>
+    {% endfor %}
+</div>
+
+{% if can_send %}
+    <form method="post" action="{% url 'message_thread' item.pk other.pk %}" class="form form-wide" novalidate>
+        {% csrf_token %}
+        {% form_token %}
+        <div class="field">
+            <label for="message_text">Your message</label>
+            <textarea id="message_text" name="message_text" rows="4" maxlength="2000" required>{{ form.message_text.value|default_if_none:'' }}</textarea>
+            {% if form.message_text.errors %}<p class="field-error">{{ form.message_text.errors.0 }}</p>{% endif %}
+            <p class="hint">Do not share passwords or payment details. Sensitive proof belongs in a claim, not in a message.</p>
+        </div>
+        <button type="submit" class="btn">Send message</button>
+    </form>
+{% else %}
+    <div class="alert alert-warning" role="status">{{ rule_error }}</div>
+{% endif %}
+{% endblock %}

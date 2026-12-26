@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Hello, {{ first_name }}</h1>
+        <p class="muted">Lost something? Search first. It may already be here.</p>
+    </div>
+</div>
+
+<form class="dash-search" method="get" action="{% url 'items_search' %}" role="search">
+    <input type="hidden" name="type" value="found">
+    <div class="searchbar">
+        <label for="dash-q" class="visually-hidden">Search found items</label>
+        <input id="dash-q" name="q" type="search" maxlength="100" placeholder="Search found items, for example &ldquo;black wallet&rdquo;">
+        <button type="submit" class="btn">Search</button>
+    </div>
+    <p class="quick">Or browse <a href="{% url 'items_search' %}?type=found">all found items</a> or <a href="{% url 'items_search' %}?type=lost">items people are looking for</a>.</p>
+</form>
+
+<div class="action-tiles">
+    {% if can_act %}
+        <a class="tile tile-lost" href="{% url 'item_new' %}?type=lost"><strong>I lost something</strong><span>Tell us what it is so finders can reach you.</span></a>
+        <a class="tile tile-found" href="{% url 'item_new' %}?type=found"><strong>I found something</strong><span>Post it so the owner can claim it.</span></a>
+    {% else %}
+        <span class="tile"><strong>Posting is locked</strong><span>Your account is suspended. Contact an administrator.</span></span>
+        <span class="tile"><strong>Claiming is locked</strong><span>It is locked for the same reason.</span></span>
+    {% endif %}
+</div>
+
+<div class="dash-grid">
+    <div>
+        <h2 class="first-h2">Needs your attention</h2>
+        {% if not todo %}
+            <p class="caught-up">You are all caught up. Nothing needs action right now.</p>
+        {% else %}
+            <ul class="todo">
+                {% for t in todo %}
+                    <li class="todo-{{ t.kind }}">
+                        <p>{{ t.text }}</p>
+                        {% if t.url_name %}<a class="btn btn-sm btn-secondary" href="{% if t.url_arg %}{% url t.url_name t.url_arg %}{% else %}{% url t.url_name %}{% endif %}">{{ t.label }}</a>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <h2>Latest on campus</h2>
+        {% if not latest %}
+            <p class="empty">Nothing has been posted yet. Be the first to report an item.</p>
+        {% else %}
+            <ul class="feed">
+                {% for it in latest %}
+                    <li>
+                        <span class="badge badge-{{ it.report_type }}">{{ it.report_type|capfirst }}</span>
+                        <a href="{% url 'item_show' it.pk %}">{{ it.title }}</a>
+                        <span class="muted">{{ it.location.name }}, {{ it.incident_date|date:"j M Y" }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p><a href="{% url 'items_search' %}">See all listings</a></p>
+        {% endif %}
+    </div>
+
+    <aside>
+        <div class="panel">
+            <h2 class="panel-title">Your activity</h2>
+            <div class="mini-stats">
+                <div><strong>{{ stats.total }}</strong><span>Listings</span></div>
+                <div><strong>{{ stats.open }}</strong><span>Open</span></div>
+                <div><strong>{{ stats.claims }}</strong><span>Claims</span></div>
+            </div>
+            <p class="small-links"><a href="{% url 'my_items' %}">My listings</a> and <a href="{% url 'my_claims' %}">my claims</a></p>
+        </div>
+
+        {% if is_staff_user %}
+            <div class="panel panel-action">
+                <h2 class="panel-title">Staff tools</h2>
+                <div class="action-stack">
+                    <a class="btn" href="{% url 'review_queue' %}">Review claims</a>
+                    <a class="btn btn-secondary" href="{% url 'custodian_dashboard' %}">Handovers</a>
+                    {% if is_admin_user %}
+                        <a class="btn btn-secondary" href="{% url 'admin_dashboard' %}">Admin dashboard</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="panel">
+            <h2 class="panel-title">Your account</h2>
+            <dl class="facts">
+                <div><dt>Email</dt><dd>{{ user.university_email }}</dd></div>
+                <div><dt>Role</dt><dd>{{ user.role|capfirst }}</dd></div>
+                <div><dt>Status</dt><dd>{% if user.is_suspended %}Suspended{% else %}Active{% endif %}</dd></div>
+            </dl>
+            <p class="small-links"><a href="{% url 'profile' %}">Edit profile or password</a></p>
+        </div>
+    </aside>
+</div>
+{% endblock %}
