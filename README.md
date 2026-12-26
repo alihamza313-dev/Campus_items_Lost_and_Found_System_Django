@@ -1,49 +1,84 @@
-# Campus Lost & Found (Django version)
+# Campus Lost & Found
 
-A university lost-and-found web app. Students post lost or found items, owners claim found items with private proof,
-custodians review claims and hand items over after checking a student ID, and admins moderate users and listings.
-This is a Django port of the PHP project: same features, same pages, same CSS and JavaScript.
+A web application where university students report lost items, post found items and get them back to their owners
+through a reviewed, in-person handover.
 
-## Run it (Windows, macOS or Linux)
+Built with Django. It is a port of an earlier PHP version and keeps the same features, pages and design.
+
+## Features
+- **Listings:** post lost or found items with category, location, date and up to 4 photos. Search and filter them.
+- **Claims:** an owner claims a found item with a private description and an optional proof file.
+- **Review and handover:** custodians approve or reject claims with a written reason, schedule a pickup and complete it after checking a student ID.
+- **Private evidence:** the finder's hidden detail and claim proofs are visible only to the people involved and to staff.
+- **Messaging:** users can message each other about a listing, under permission rules.
+- **Moderation:** users can report listings, messages and users. Admins review reports, remove content and suspend accounts.
+- **Admin panel:** manage users and roles, listings, categories and locations.
+- **Notifications** for claim and handover updates.
+
+Roles: `student`, `custodian`, `admin`. Registration is limited to university email addresses.
+
+## Tech stack
+Python 3.10+, Django, SQLite (MySQL optional), Pillow, WhiteNoise, Gunicorn.
+
+## Getting started
 ```
 python -m venv venv
-venv\Scripts\activate          (macOS/Linux: source venv/bin/activate)
+venv\Scripts\activate            # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_demo
+python manage.py create_admin    # create your admin account
 python manage.py runserver
 ```
-Open http://127.0.0.1:8000
+Open http://127.0.0.1:8000.
 
-Demo logins (password for all: `Demo@12345`):
-| Role | Email |
+### Optional demo data (local use only)
+```
+python manage.py seed_demo
+```
+Creates sample users (`admin@`, `custodian@`, `ali@`, `sara@` at the university domain) and three listings.
+The command prints a random password once. To choose your own, put `DEMO_PASSWORD=...` in your `.env` file (see below).
+Do not run it on a public site.
+
+### Run the tests
+```
+python manage.py test
+```
+
+## Configuration
+Settings are read from environment variables (see `config/settings.py`).
+For local work, copy `.env.example` to `.env` and edit it. The `.env` file is private and is not committed to git.
+Real environment variables take priority over the file.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | secret key (required when `DEBUG` is off) | development key |
+| `DJANGO_DEBUG` | `True` or `False` | `True` |
+| `DJANGO_ALLOWED_HOSTS` | comma-separated hostnames | localhost only |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | site addresses with `https://` | none |
+| `ALLOWED_EMAIL_DOMAIN` | email domain allowed to register | `pucit.edu.pk` |
+| `USE_MYSQL` | set to `1` to use MySQL | SQLite |
+
+## Project structure
+| Folder | Responsibility |
 |---|---|
-| Admin | admin@pucit.edu.pk |
-| Custodian | custodian@pucit.edu.pk |
-| Student | ali@pucit.edu.pk, sara@pucit.edu.pk |
-
-Make your own admin: `python manage.py create_admin`
-Run the tests: `python manage.py test`
-
-Only emails ending in `pucit.edu.pk` can register (change `ALLOWED_EMAIL_DOMAIN` in `config/settings.py`).
-The default database is SQLite (no setup). For MySQL set the environment variable `USE_MYSQL=1` and fill in the DB settings in `config/settings.py`.
-
-## Project structure (one app = one job)
-| Folder | Job |
-|---|---|
-| `config/` | settings and the main URL list |
-| `core/` | shared code: notifications, decorators, middleware, helpers, home/help pages |
-| `accounts/` | users, register, login, dashboard, profile |
-| `items/` | listings: categories, locations, items, photos, search |
-| `claims/` | claims, private proof files, review, handover |
-| `messaging/` | messages between users (with the permission rules) |
+| `config/` | settings, main URL list, WSGI entry point |
+| `core/` | shared code: notifications, decorators, middleware, helpers, home and help pages |
+| `accounts/` | custom user model, register, login, dashboard, profile |
+| `items/` | categories, locations, listings, photos, search |
+| `claims/` | claims, private evidence, review, handover |
+| `messaging/` | messages and the rules for who may message whom |
 | `moderation/` | reports and the admin panel |
-| `templates/`, `static/` | HTML pages, CSS and JS (the original ones) |
+| `templates/`, `static/` | HTML templates, CSS and JavaScript |
 
-Every app has `models.py` (database tables), `views.py` (page logic), `urls.py` (addresses), `forms.py` (validation)
-and `services.py` (business rules, kept apart from the views so they are easy to explain).
+Each app contains `models.py` (tables), `views.py` (request handling), `urls.py` (routes), `forms.py` (validation)
+and `services.py` (business rules).
 
-Features NOT included in this version (removed on request): rate limiting, email verification, audit log.
+Uploaded listing photos are stored in `media/items/`. Private proof files are stored in `private_storage/evidence/`
+and are served only through a permission-checked view. Neither folder is committed to git.
 
-## Deploying
-See `DEPLOY.md` for the GitHub and PythonAnywhere steps.
+## Deployment
+See [DEPLOY.md](DEPLOY.md) for publishing to GitHub and hosting on PythonAnywhere.
+
+## Notes
+- Search uses a simple text match instead of MySQL full-text search.
+- Rate limiting, email verification and audit logging are intentionally not included.

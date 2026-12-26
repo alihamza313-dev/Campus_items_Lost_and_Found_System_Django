@@ -1,12 +1,13 @@
 """
 python manage.py seed_demo   ->  creates demo users and a few listings so you can show the project in your viva.
 
-Demo logins (password for all of them: Demo@12345):
-  admin@pucit.edu.pk      (admin)
-  custodian@pucit.edu.pk  (custodian)
-  ali@pucit.edu.pk        (student)
-  sara@pucit.edu.pk       (student)
+For LOCAL demos only. Never run it on a public site.
+Every demo user gets the same random password, which is printed once at the end
+(or set your own with the DEMO_PASSWORD environment variable).
+Demo emails: admin@, custodian@, ali@ and sara@ pucit.edu.pk
 """
+import os
+import secrets
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand
@@ -15,13 +16,13 @@ from django.utils import timezone
 from accounts.models import User
 from items.models import CampusLocation, Category, Item
 
-PASSWORD = "Demo@12345"
-
 
 class Command(BaseCommand):
     help = "Creates demo users and listings."
 
     def handle(self, *args, **options):
+        password = os.environ.get("DEMO_PASSWORD") or secrets.token_urlsafe(9)
+        created_any = False
         people = [("admin@pucit.edu.pk", "Admin User", "admin"),
                   ("custodian@pucit.edu.pk", "Custodian User", "custodian"),
                   ("ali@pucit.edu.pk", "Ali Hamza", "student"),
@@ -30,7 +31,8 @@ class Command(BaseCommand):
         for email, name, role in people:
             user = User.objects.filter(university_email=email).first()
             if user is None:
-                user = User.objects.create_user(email, name, PASSWORD, role=role)
+                user = User.objects.create_user(email, name, password, role=role)
+                created_any = True
             users[role if role != "student" else email.split("@")[0]] = user
 
         if Item.objects.exists():
@@ -54,4 +56,7 @@ class Command(BaseCommand):
                     from items.services import item_detail_save
                     item_detail_save(item, users[owner], hidden)
 
-        self.stdout.write(self.style.SUCCESS("Demo data ready. Password for every demo user: " + PASSWORD))
+        if created_any:
+            self.stdout.write(self.style.SUCCESS("Demo data ready. Password for the NEW demo users: " + password))
+        else:
+            self.stdout.write(self.style.SUCCESS("Demo data ready. Demo users already existed, so their passwords were not changed."))

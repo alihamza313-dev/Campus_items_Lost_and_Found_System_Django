@@ -10,6 +10,25 @@ from pathlib import Path
 # BASE_DIR is the project folder (the one that contains manage.py)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+# ---------------------------------------------------------------------------
+# Read a ".env" file (if there is one) next to manage.py.
+# Each line looks like  NAME=value . Real environment variables always win over the file.
+# The .env file is private and is never pushed to GitHub (see .gitignore).
+# ---------------------------------------------------------------------------
+def load_env_file(path):
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env_file(BASE_DIR / ".env")
+
 # ---------------------------------------------------------------------------
 # Basic settings
 # ---------------------------------------------------------------------------
