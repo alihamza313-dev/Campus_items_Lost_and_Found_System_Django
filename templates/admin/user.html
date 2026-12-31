@@ -8,7 +8,7 @@
     <tr><th scope="row">Roll number</th><td>{{ u.student_id|default:"" }}</td></tr>
     <tr><th scope="row">Phone</th><td>{{ u.phone|default:"" }}</td></tr>
     <tr><th scope="row">Role</th><td>{{ u.role|capfirst }}</td></tr>
-    <tr><th scope="row">Account status</th><td>{% if u.is_suspended %}Suspended{% elif u.account_status == 'suspended' %}Suspension ended (reactivate to clear){% else %}{{ u.account_status|capfirst }}{% endif %}</td></tr>
+    <tr><th scope="row">Account status</th><td>{% if u.is_suspended %}Suspended{% elif u.account_status == 'suspended' %}Suspension ended (reactivate to clear){% elif u.account_status == 'pending' %}Awaiting approval{% else %}{{ u.account_status|capfirst }}{% endif %}</td></tr>
     {% if u.account_status == 'suspended' %}
         <tr><th scope="row">Suspended until</th><td>{% if u.suspended_until %}{{ u.suspended_until|date:"Y-m-d H:i:s" }}{% else %}Until further notice{% endif %}</td></tr>
         <tr><th scope="row">Reason</th><td class="prewrap">{{ u.suspension_reason|default:"" }}</td></tr>
@@ -16,7 +16,20 @@
     <tr><th scope="row">Joined</th><td>{{ u.created_at|date:"Y-m-d H:i" }}</td></tr>
 </table>
 
-{% if u.account_status == 'active' %}
+{% if u.account_status == 'pending' %}
+    <div class="form">
+        <h2>Approve this registration?</h2>
+        <p class="muted">Check that this person really belongs to the university (name, email and roll number). Until you approve, they cannot log in.</p>
+        <form method="post" action="{% url 'admin_user_approve' u.pk %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn">Approve</button>
+        </form>
+        <form method="post" action="{% url 'admin_user_reject' u.pk %}" class="inline-form" data-confirm="Reject this registration? They will not be able to log in.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Reject</button>
+        </form>
+    </div>
+{% elif u.account_status == 'active' %}
     <form method="post" action="{% url 'admin_user_suspend' u.pk %}" class="form">
         {% csrf_token %}
         <h2>Suspend</h2>
@@ -44,7 +57,7 @@
     </form>
 {% endif %}
 
-{% if u.account_status != 'deactivated' %}
+{% if u.account_status == 'active' or u.account_status == 'suspended' %}
     <form method="post" action="{% url 'admin_user_role' u.pk %}" class="form">
         {% csrf_token %}
         <h2>Role</h2>

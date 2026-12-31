@@ -108,6 +108,7 @@ def admin_dashboard(request):
         custodians=Count("id", filter=Q(role="custodian")),
         admins=Count("id", filter=Q(role="admin")),
         suspended=Count("id", filter=services.suspended_now_q()),
+        pending=Count("id", filter=Q(account_status="pending")),
     )
     item_counts = dict(Item.objects.values_list("item_status").annotate(n=Count("id")).order_by())
     context = {
@@ -125,7 +126,7 @@ def admin_users_list(request):
     f = {
         "q": get.get("q", "").strip()[:100],
         "role": role if role in ("student", "custodian", "admin") else "",
-        "status": status if status in ("active", "suspended", "deactivated") else "",
+        "status": status if status in ("pending", "active", "suspended", "deactivated") else "",
     }
     users = User.objects.all()
     if f["q"]:
@@ -135,6 +136,8 @@ def admin_users_list(request):
         users = users.filter(role=f["role"])
     if f["status"] == "suspended":
         users = users.filter(services.suspended_now_q())
+    elif f["status"] == "pending":
+        users = users.filter(account_status="pending")
     elif f["status"] == "active":
         users = users.filter(account_status="active")
     elif f["status"] == "deactivated":
@@ -167,6 +170,20 @@ def admin_user_suspend(request, pk):
 @post_only
 def admin_user_reactivate(request, pk):
     _flash_result(request, lambda: services.admin_reactivate_user(pk, request.user.pk))
+    return redirect("admin_user_show", pk=pk)
+
+
+@admin_required
+@post_only
+def admin_user_approve(request, pk):
+    _flash_result(request, lambda: services.admin_approve_user(pk, request.user.pk))
+    return redirect("admin_user_show", pk=pk)
+
+
+@admin_required
+@post_only
+def admin_user_reject(request, pk):
+    _flash_result(request, lambda: services.admin_reject_user(pk, request.user.pk))
     return redirect("admin_user_show", pk=pk)
 
 

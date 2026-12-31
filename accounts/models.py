@@ -21,7 +21,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser):
     ROLES = [("student", "student"), ("custodian", "custodian"), ("admin", "admin")]
-    ACCOUNT_STATUS = [("active", "active"), ("suspended", "suspended"), ("deactivated", "deactivated")]
+    ACCOUNT_STATUS = [("pending", "pending"), ("active", "active"), ("suspended", "suspended"), ("deactivated", "deactivated")]
 
     student_id = models.CharField(max_length=20, null=True, blank=True, unique=True)   # roll number (optional)
     full_name = models.CharField(max_length=100)
@@ -56,5 +56,5 @@ class User(AbstractBaseUser):
         return self.role in ("custodian", "admin")
 
     def can_act(self):
-        """Not deactivated and not suspended: may post, claim, message and report."""
-        return self.account_status != "deactivated" and not self.is_suspended
+        """Approved, not deactivated and not suspended: may post, claim, message and report."""
+        return self.account_status in ("active", "suspended") and not self.is_suspended

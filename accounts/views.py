@@ -41,12 +41,13 @@ def register(request):
                 data["email"], data["full_name"], data["password"],
                 student_id=data["student_id"] or None,
                 phone=data["phone"] or None,
+                account_status="pending",          # an admin must approve it first
             )
         except IntegrityError:               # two people registered the same email at the same instant
             form.add_error("email", "This email or roll number is already registered.")
             return render(request, "auth/register.html", {"title": "Register", "form": form}, status=422)
 
-        messages.success(request, "Account created. You can log in now.")
+        messages.success(request, "Account created. An administrator must approve it before you can log in.")
         return redirect("login")
 
     return render(request, "auth/register.html", {"title": "Register", "form": form}, status=422)
@@ -80,6 +81,10 @@ def login_view(request):
 
     if user is None or not valid or user.account_status == "deactivated":
         return show("Invalid email or password.", email, 401)
+
+    # New accounts wait here until an admin approves them (see Admin > Users).
+    if user.account_status == "pending":
+        return show("Your account is waiting for admin approval. Please try again later.", email, 403)
 
     login(request, user, backend=AUTH_BACKEND)   # also creates a NEW session id (prevents session fixation)
     return redirect("dashboard")

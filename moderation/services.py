@@ -235,6 +235,26 @@ def admin_reactivate_user(target_id, actor_id):
     return "Account reactivated."
 
 
+def admin_approve_user(target_id, actor_id):
+    """A new registration is waiting. Approving it lets the person log in."""
+    with transaction.atomic():
+        lock_admins(actor_id)
+        changed = User.objects.filter(pk=target_id, account_status="pending").update(account_status="active")
+        if changed != 1:
+            raise ActionError("This account is not waiting for approval.")
+    return "Account approved. The user can log in now."
+
+
+def admin_reject_user(target_id, actor_id):
+    """Rejecting keeps the row (so the email cannot be reused to sneak in) but blocks login."""
+    with transaction.atomic():
+        lock_admins(actor_id)
+        changed = User.objects.filter(pk=target_id, account_status="pending").update(account_status="deactivated")
+        if changed != 1:
+            raise ActionError("This account is not waiting for approval.")
+    return "Registration rejected."
+
+
 def admin_change_role(target_id, actor_id, new_role):
     if new_role not in ("student", "custodian", "admin"):
         raise ActionError("Choose a valid role.")
@@ -243,8 +263,8 @@ def admin_change_role(target_id, actor_id, new_role):
         target = User.objects.select_for_update().filter(pk=target_id).first()
         if target is None:
             raise ActionError("User not found.")
-        if target.account_status == "deactivated":
-            raise ActionError("Deactivated accounts cannot change role.")
+        if target.account_status in ("deactivated", "pending"):
+            raise ActionError("Only approved accounts can change role.")
         if target.role == new_role:
             raise ActionError("That user already has this role.")
         if new_role != "admin" and _is_last_admin(admins, target):

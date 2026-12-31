@@ -13,9 +13,10 @@ Built with Django. It is a port of an earlier PHP version and keeps the same fea
 - **Messaging:** users can message each other about a listing, under permission rules.
 - **Moderation:** users can report listings, messages and users. Admins review reports, remove content and suspend accounts.
 - **Admin panel:** manage users and roles, listings, categories and locations.
+- **Admin approval of new accounts:** a new registration cannot log in until an admin approves it.
 - **Notifications** for claim and handover updates.
 
-Roles: `student`, `custodian`, `admin`. Registration is limited to university email addresses.
+Roles: `student`, `custodian`, `admin`. Registration is limited to university email addresses, and an admin approves each new account.
 
 ## Tech stack
 Python 3.10+, Django, SQLite (MySQL optional), Pillow, WhiteNoise, Gunicorn.
@@ -78,4 +79,4 @@ and are served only through a permission-checked view. Neither folder is committ
 
 ## Notes
 - Search uses a simple text match instead of MySQL full-text search.
-- Rate limiting, email verification and audit logging are intentionally not included.
+- Rate limiting, email verification and audit logging are intentionally not included. Admin approval is used instead of email verification to confirm that new users belong to the university.

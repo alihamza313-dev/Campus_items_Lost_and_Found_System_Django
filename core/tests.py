@@ -53,15 +53,41 @@ class FlowTests(TestCase):
         self.assertEqual(self.client.get("/nope").status_code, 404)
         self.assertEqual(self.client.get(reverse("items_search")).status_code, 302)   # search needs a login
 
-    def test_register_and_login(self):
+    def test_register_needs_admin_approval(self):
         r = self.client.post(reverse("register"), {
             "full_name": "New Student", "email": "new@pucit.edu.pk", "student_id": "",
             "phone": "", "password": PW, "password_confirm": PW}, follow=True)
-        self.assertContains(r, "Account created")
+        self.assertContains(r, "must approve")
+        # before approval: login is refused
+        r = self.client.post(reverse("login"), {"email": "new@pucit.edu.pk", "password": PW})
+        self.assertContains(r, "waiting for admin approval", status_code=403)
+        # the admin approves
+        new = User.objects.get(university_email="new@pucit.edu.pk")
+        self.assertEqual(new.account_status, "pending")
+        self.login(self.admin)
+        self.assertContains(self.client.get(reverse("admin_dashboard")), "awaiting approval")
+        self.assertContains(self.client.get(reverse("admin_user_show", args=[new.pk])), "Approve")
+        self.client.post(reverse("admin_user_approve", args=[new.pk]), follow=True)
+        new.refresh_from_db(); self.assertEqual(new.account_status, "active")
+        # after approval: login works
+        self.client.logout()
         r = self.client.post(reverse("login"), {"email": "new@pucit.edu.pk", "password": PW}, follow=True)
         self.assertContains(r, "Hello, New")
-        # wrong domain is refused
+
+    def test_reject_registration(self):
+        self.client.post(reverse("register"), {"full_name": "Fake Person", "email": "fake@pucit.edu.pk",
+                         "password": PW, "password_confirm": PW})
+        fake = User.objects.get(university_email="fake@pucit.edu.pk")
+        self.login(self.admin)
+        self.client.post(reverse("admin_user_reject", args=[fake.pk]), follow=True)
         self.client.logout()
+        r = self.client.post(reverse("login"), {"email": "fake@pucit.edu.pk", "password": PW})
+        self.assertEqual(r.status_code, 401)
+        # a normal student cannot approve anyone
+        self.login(self.finder)
+        self.assertEqual(self.client.post(reverse("admin_user_approve", args=[fake.pk])).status_code, 403)
+
+    def test_bad_domain_refused(self):
         r = self.client.post(reverse("register"), {
             "full_name": "Bad", "email": "bad@gmail.com", "password": PW, "password_confirm": PW})
         self.assertEqual(r.status_code, 422)

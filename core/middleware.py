@@ -8,14 +8,14 @@ from django.http import Http404
 from django.shortcuts import render
 
 class LogoutDeactivatedMiddleware:
-    """If an admin deactivated the account while the user was logged in, log them out."""
+    """If an admin deactivated the account (or it is not approved) while the user was logged in, log them out."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         user = request.user
-        if user.is_authenticated and user.account_status == "deactivated":
+        if user.is_authenticated and user.account_status in ("deactivated", "pending"):
             logout(request)
         return self.get_response(request)
 

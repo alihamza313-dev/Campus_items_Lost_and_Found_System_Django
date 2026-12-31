@@ -23,6 +23,7 @@
         <label for="status">Status</label>
         <select id="status" name="status">
             <option value="">All</option>
+            <option value="pending" {% if f.status == 'pending' %}selected{% endif %}>Awaiting approval</option>
             <option value="active" {% if f.status == 'active' %}selected{% endif %}>Active</option>
             <option value="suspended" {% if f.status == 'suspended' %}selected{% endif %}>Suspended now</option>
             <option value="deactivated" {% if f.status == 'deactivated' %}selected{% endif %}>Deactivated</option>
@@ -45,7 +46,7 @@
                 <td>{{ u.full_name }}</td>
                 <td>{{ u.university_email }}</td>
                 <td>{{ u.role|capfirst }}</td>
-                <td>{% if u.is_suspended %}Suspended{% elif u.account_status == 'suspended' %}Suspension ended{% else %}{{ u.account_status|capfirst }}{% endif %}</td>
+                <td>{% if u.is_suspended %}Suspended{% elif u.account_status == 'suspended' %}Suspension ended{% elif u.account_status == 'pending' %}Awaiting approval{% else %}{{ u.account_status|capfirst }}{% endif %}</td>
                 <td><a class="btn btn-sm btn-secondary" href="{% url 'admin_user_show' u.pk %}">Manage</a></td>
             </tr>
         {% endfor %}

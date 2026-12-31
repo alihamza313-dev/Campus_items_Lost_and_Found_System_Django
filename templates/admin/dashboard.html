@@ -6,6 +6,7 @@
 </div>
 
 <div class="stat-grid">
+    <div class="stat{% if users.pending > 0 %} stat-alert{% endif %}"><span class="stat-n">{{ users.pending }}</span><span class="stat-l">awaiting approval</span></div>
     <div class="stat{% if reports > 0 %} stat-alert{% endif %}"><span class="stat-n">{{ reports }}</span><span class="stat-l">open reports</span></div>
     <div class="stat"><span class="stat-n">{{ users.total }}</span><span class="stat-l">users</span></div>
     <div class="stat"><span class="stat-n">{{ users.students }}</span><span class="stat-l">students</span></div>
@@ -17,7 +18,7 @@
 <h2 class="first-h2">Manage</h2>
 <div class="link-grid">
     <a class="tile{% if reports > 0 %} tile-lost{% endif %}" href="{% url 'admin_reports_list' %}"><strong>Reports{% if reports > 0 %} ({{ reports }}){% endif %}</strong><span>Review reported listings, messages and users.</span></a>
-    <a class="tile" href="{% url 'admin_users_list' %}"><strong>Users</strong><span>Search, suspend and change roles.</span></a>
+    <a class="tile{% if users.pending > 0 %} tile-lost{% endif %}" href="{% url 'admin_users_list' %}{% if users.pending > 0 %}?status=pending{% endif %}"><strong>Users{% if users.pending > 0 %} ({{ users.pending }} to approve){% endif %}</strong><span>Approve new accounts, suspend and change roles.</span></a>
     <a class="tile" href="{% url 'admin_items_list' %}"><strong>Listings</strong><span>Find and remove listings.</span></a>
     <a class="tile" href="{% url 'admin_staff_new' %}"><strong>Create custodian</strong><span>Add a new staff account.</span></a>
     <a class="tile" href="{% url 'admin_lookups' %}"><strong>Categories and locations</strong><span>Edit the lists used in listings.</span></a>
